@@ -1,40 +1,74 @@
+use std::ops::{Index, IndexMut};
+
 pub fn main() {
-    let mut board: [u8; 8] = [0; 8];
+    let mut board: Board = Default::default();
     println!("Hello, world!");
 }
 
-pub fn blast(board: &mut [u8; 8]) {
-    let mut cols_to_blast = board[0];
-    for i in 1..8 {
-        cols_to_blast &= board[i];
-    }
-    for i in 0..8 {
-        if board[i] == 255 {
-            board[i] = 0;
-        }
-        board[i] &= !cols_to_blast;
+#[repr(C)]
+pub union Board {
+    pub bits: u64,
+    pub rows: [u8; 8],
+}
+
+impl Default for Board {
+    fn default() -> Self {
+        Board { bits: 0 }
     }
 }
 
-fn print_board(board: &[u8; 8]) {
-    println!("┌────────────────┐");
-    for i in 0..8 {
-        print!("│");
-        for j in 0..8 {
-            if (board[i] << j) & 0b10000000 != 0 {
-                print!("[]");
-            } else {
-                print!("  ");
-            }
-        }
-        println!("│");
+impl IndexMut<usize> for Board {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        unsafe { &mut self.rows[index] }
     }
-    println!("└────────────────┚");
+}
+
+impl Index<usize> for Board {
+    type Output = u8;
+
+    fn index(&self, index: usize) -> &Self::Output {
+        unsafe { &self.rows[index] }
+    }
+}
+
+impl Board {
+    fn from_array(rows: [u8; 8]) -> Self {
+        Self { rows }
+    }
+
+    fn blast(&mut self) {
+        let mut cols_to_blast = self[0];
+        for i in 1..8 {
+            cols_to_blast &= self[i];
+        }
+        for i in 0..8 {
+            if self[i] == 255 {
+                self[i] = 0;
+            }
+            self[i] &= !cols_to_blast;
+        }
+    }
+
+    fn print(&self) {
+        println!("┌────────────────┐");
+        for i in 0..8 {
+            print!("│");
+            for j in 0..8 {
+                if (self[i] << j) & 0b10000000 != 0 {
+                    print!("[]");
+                } else {
+                    print!("  ");
+                }
+            }
+            println!("│");
+        }
+        println!("└────────────────┚");
+    }
 }
 
 #[test]
 fn test_blast() {
-    let mut board = [
+    let mut board = Board::from_array([
         0b11111111, //
         0b11111111, //
         0b11000000, //
@@ -43,10 +77,10 @@ fn test_blast() {
         0b11000011, //
         0b11000011, //
         0b11001111,
-    ];
-    print_board(&board);
-    blast(&mut board);
-    print_board(&board);
+    ]);
+    board.print();
+    board.blast();
+    board.print();
 }
 
 pub struct PieceInfo {
@@ -98,7 +132,7 @@ fn test_analyze_piece() {
         0b00000000, //
         0b00000000,
     ];
-    print_board(&piece);
+    Board::from_array(piece).print();
     let info = analyze_piece(&piece);
     println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
     let piece = [
@@ -111,7 +145,7 @@ fn test_analyze_piece() {
         0b00000000, //
         0b00000000,
     ];
-    print_board(&piece);
+    Board::from_array(piece).print();
     let info = analyze_piece(&piece);
     println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
     let piece = [
@@ -124,7 +158,7 @@ fn test_analyze_piece() {
         0b00001000, //
         0b00000000,
     ];
-    print_board(&piece);
+    Board::from_array(piece).print();
     let info = analyze_piece(&piece);
     println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
 }
