@@ -32,7 +32,7 @@ impl Index<usize> for Board {
 }
 
 impl Board {
-    fn from_array(rows: [u8; 8]) -> Self {
+    fn from_bytes(rows: [u8; 8]) -> Self {
         Self { rows }
     }
 
@@ -68,7 +68,7 @@ impl Board {
 
 #[test]
 fn test_blast() {
-    let mut board = Board::from_array([
+    let mut board = Board::from_bytes([
         0b11111111, //
         0b11111111, //
         0b11000000, //
@@ -83,46 +83,71 @@ fn test_blast() {
     board.print();
 }
 
-pub struct PieceInfo {
-    pub x: u8,
-    pub y: u8,
+pub struct Piece {
+    pub bits: u64,
     pub w: u8,
     pub h: u8,
 }
 
-pub fn analyze_piece(piece: &[u8; 8]) -> PieceInfo {
-    let mut min_row = 255;
-    let mut max_row = 0;
-    let mut min_col = 255;
-    let mut max_col = 0;
-    for i in 0..8 {
-        if piece[i] != 0 {
-            min_row = min_row.min(i as u8);
-            max_row = max_row.max(i as u8);
-            min_col = min_col.min(piece[i].leading_zeros() as u8);
-            max_col = max_col.max(7 - piece[i].trailing_zeros() as u8);
+impl Piece {
+    fn from_bytes(rows: [u8; 8]) -> Piece {
+        let mut min_row = 255;
+        let mut max_row = 0;
+        let mut min_col = 255;
+        let mut max_col = 0;
+        for i in 0..8 {
+            if rows[i] != 0 {
+                min_row = min_row.min(i as u8);
+                max_row = max_row.max(i as u8);
+                min_col = min_col.min(rows[i].leading_zeros() as u8);
+                max_col = max_col.max(7 - rows[i].trailing_zeros() as u8);
+            }
+        }
+        if min_row == 255 {
+            Piece {
+                bits: 0,
+                w: 0,
+                h: 0,
+            }
+        } else {
+            Piece {
+                bits: u64::from_ne_bytes(rows) >> (min_row * 8) << min_col,
+                w: max_col + 1 - min_col,
+                h: max_row + 1 - min_row,
+            }
         }
     }
-    if min_row == 255 {
-        PieceInfo {
-            x: 0,
-            y: 0,
-            w: 0,
-            h: 0,
+
+    fn print(&self) {
+        let rows = &Board { bits: self.bits };
+        print!("┌");
+        for i in 0..self.w {
+            print!("╌╌");
         }
-    } else {
-        PieceInfo {
-            x: min_col,
-            y: min_row,
-            w: max_col + 1 - min_col,
-            h: max_row + 1 - min_row,
+        println!("┐");
+        for i in 0..self.h {
+            print!("┊");
+            let row_shifted = self.bits >> (i * 8);
+            for j in 0..self.w {
+                if (row_shifted << j) & 0b10000000 != 0 {
+                    print!("[]");
+                } else {
+                    print!("  ");
+                }
+            }
+            println!("┊");
         }
+        print!("└");
+        for i in 0..self.w {
+            print!("╌╌");
+        }
+        println!("┘");
     }
 }
 
 #[test]
-fn test_analyze_piece() {
-    let piece = [
+fn test_piece_from_bytes() {
+    let piece = Piece::from_bytes([
         0b01100000, //
         0b11000000, //
         0b00000000, //
@@ -131,11 +156,10 @@ fn test_analyze_piece() {
         0b00000000, //
         0b00000000, //
         0b00000000,
-    ];
-    Board::from_array(piece).print();
-    let info = analyze_piece(&piece);
-    println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
-    let piece = [
+    ]);
+    piece.print();
+    println!("size: ({},{})", piece.w, piece.h);
+    let piece = Piece::from_bytes([
         0b00000000, //
         0b00000000, //
         0b01100000, //
@@ -144,11 +168,10 @@ fn test_analyze_piece() {
         0b00000000, //
         0b00000000, //
         0b00000000,
-    ];
-    Board::from_array(piece).print();
-    let info = analyze_piece(&piece);
-    println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
-    let piece = [
+    ]);
+    piece.print();
+    println!("size: ({},{})", piece.w, piece.h);
+    let piece = Piece::from_bytes([
         0b00000000, //
         0b00001000, //
         0b00001000, //
@@ -157,8 +180,7 @@ fn test_analyze_piece() {
         0b00001000, //
         0b00001000, //
         0b00000000,
-    ];
-    Board::from_array(piece).print();
-    let info = analyze_piece(&piece);
-    println!("pos: ({},{}) size: ({},{})", info.x, info.y, info.w, info.h);
+    ]);
+    piece.print();
+    println!("size: ({},{})", piece.w, piece.h);
 }
