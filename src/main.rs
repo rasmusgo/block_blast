@@ -140,7 +140,7 @@ impl Piece {
             let row_shifted = self.bits >> (i * 8);
             for j in 0..self.w {
                 if (row_shifted << j) & 0b10000000 != 0 {
-                    print!("[]");
+                    print!("()");
                 } else {
                     print!("  ");
                 }
@@ -347,8 +347,22 @@ pub struct PlacedPiece {
 
 impl PlacedPiece {
     fn print(&self) {
-        self.piece.print();
-        println!("at ({},{})", self.x, self.y);
+        let row_shifted_piece = self.piece.bits << (self.y * 8);
+        let placed_piece_bits = row_shifted_piece >> self.x;
+        println!("┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐");
+        for i in 0..8 {
+            print!("┊");
+            let row = placed_piece_bits.to_ne_bytes()[i];
+            for j in 0..8 {
+                if (row << j) & 0b10000000 != 0 {
+                    print!("()");
+                } else {
+                    print!("  ");
+                }
+            }
+            println!("┊");
+        }
+        println!("└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘");
     }
 }
 
