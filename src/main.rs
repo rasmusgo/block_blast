@@ -258,8 +258,6 @@ impl Iterator for PlacePieceIterator {
                 }
                 // Lock in placed bits
                 let placed_piece_bits = self.row_shifted_piece >> self.j;
-                let x = self.j;
-                let y = self.i;
                 // Advance column
                 self.j += 1;
                 // Try to place pice on the board
@@ -270,9 +268,8 @@ impl Iterator for PlacePieceIterator {
                     };
                     new_board.blast();
                     let placed_piece = PlacedPiece {
-                        piece: self.piece,
-                        x,
-                        y,
+                        board: self.board,
+                        placed_piece_bits,
                     };
                     return Some((new_board, placed_piece));
                 }
@@ -340,29 +337,29 @@ fn test_place_piece_iterator() {
 
 #[derive(Clone, Copy)]
 pub struct PlacedPiece {
-    pub piece: Piece,
-    pub x: u8,
-    pub y: u8,
+    pub board: Board,
+    pub placed_piece_bits: u64,
 }
 
 impl PlacedPiece {
     fn print(&self) {
-        let row_shifted_piece = self.piece.bits << (self.y * 8);
-        let placed_piece_bits = row_shifted_piece >> self.x;
-        println!("┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐");
+        println!("┌────────────────┐");
         for i in 0..8 {
-            print!("┊");
-            let row = placed_piece_bits.to_ne_bytes()[i];
+            print!("│");
+            let board_row = self.board[i];
+            let placed_piece_row = self.placed_piece_bits.to_ne_bytes()[i];
             for j in 0..8 {
-                if (row << j) & 0b10000000 != 0 {
+                if (board_row << j) & 0b10000000 != 0 {
+                    print!("[]");
+                } else if (placed_piece_row << j) & 0b10000000 != 0 {
                     print!("()");
                 } else {
                     print!("  ");
                 }
             }
-            println!("┊");
+            println!("│");
         }
-        println!("└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘");
+        println!("└────────────────┘");
     }
 }
 
