@@ -129,9 +129,8 @@ impl Piece {
     }
 
     fn print(&self) {
-        let rows = &Board { bits: self.bits };
         print!("┌");
-        for i in 0..self.w {
+        for _ in 0..self.w {
             print!("╌╌");
         }
         println!("┐");
@@ -148,7 +147,7 @@ impl Piece {
             println!("┊");
         }
         print!("└");
-        for i in 0..self.w {
+        for _ in 0..self.w {
             print!("╌╌");
         }
         println!("┘");
@@ -389,7 +388,7 @@ pub fn solve_triplet(
         (piece3, piece2, piece1),
     ] {
         if let Some(solution) = solve_ordered_triplet(board, piece1, piece2, piece3) {
-            if let Some((prev_best_solution)) = &best_solution {
+            if let Some(prev_best_solution) = &best_solution {
                 if solution.board.score() > prev_best_solution.board.score() {
                     best_solution = Some(solution);
                 }
@@ -411,7 +410,7 @@ pub fn solve_ordered_triplet(
     for (board1, piece1) in board.place_piece(piece1) {
         for (board2, piece2) in board1.place_piece(piece2) {
             for (board3, piece3) in board2.place_piece(piece3) {
-                if let Some((prev_best_solution)) = &best_solution {
+                if let Some(prev_best_solution) = &best_solution {
                     if board3.score() > prev_best_solution.score {
                         best_solution = Some(Solution {
                             board: board3,
